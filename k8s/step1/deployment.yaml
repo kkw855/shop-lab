@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-monolith
+  namespace: shop-lab
+  labels:
+    app: shop-monolith
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shop-monolith
+  template:
+    metadata:
+      labels:
+        app: shop-monolith
+    spec:
+      containers:
+        - name: monolith
+          image: ghcr.io/kkw855/shop-lab/monolith:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DB_URL
+              value: "jdbc:postgresql://postgres-rw.postgres.svc.cluster.local:5432/shop_monolith"
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: shop-lab-db-secret
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: shop-lab-db-secret
+                  key: password
+            - name: DB_POOL_SIZE
+              value: "10"
+            - name: NOTIFICATION_DEFAULT_DELAY_MS
+              value: "0"
+          # CPU limit: 3노드 전부 control-plane+etcd 겸용이므로 부하 테스트 중 etcd 기아 방지용 상한
+          # Memory limit 512Mi + Dockerfile -XX:MaxRAMPercentage=50.0 => Heap 256Mi + Non-Heap 여유 256Mi
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10

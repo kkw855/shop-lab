@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop-monolith
+  namespace: shop-lab
+  labels:
+    app: shop-monolith
+spec:
+  type: ClusterIP
+  selector:
+    app: shop-monolith
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
