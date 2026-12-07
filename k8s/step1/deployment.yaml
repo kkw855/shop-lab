@@ -15,6 +15,8 @@ spec:
       labels:
         app: shop-monolith
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: monolith
           image: ghcr.io/kkw855/shop-lab/monolith:0.1.0
